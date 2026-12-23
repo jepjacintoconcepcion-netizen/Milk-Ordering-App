@@ -1,0 +1,25 @@
+{
+"name": "Almarai Milk Ordering",
+"short_name": "Almarai Milk",
+"description": "Order Almarai 1L Milk (Full Fat, Low Fat, Skim) with real-time cloud sync and PDF reports.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"background_color": "#f8fafc",
+"theme_color": "#047857",
+"orientation": "portrait",
+"icons": [
+{
+"src": "./icon-192.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "./icon-512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any"
+}
+]
+}
