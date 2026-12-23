@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Almarai Milk Ordering</title>
+    <meta name="theme-color" content="#047857">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- jsPDF & AutoTable for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top App Header -->
+    <header class="bg-gradient-to-r from-emerald-700 to-emerald-600 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/20 shrink-0">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6l1 4v11a3 3 0 01-3 3h-2a3 3 0 01-3-3V7l1-4z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight truncate">Almarai Milk Ordering</h1>
+                    <p class="text-xs text-emerald-100 truncate">1L Packets • 12 Packets per Case</p>
+                </div>
+            </div>
+
+            <!-- Cloud Sync Status Pill -->
+            <div class="flex items-center gap-2 bg-emerald-800/50 px-3 py-1.5 rounded-full border border-white/15 text-xs font-medium shrink-0">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+                <span id="sync-status" class="hidden sm:inline">Connecting...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+        <!-- Pill Tabs Navigation -->
+        <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm inline-flex w-full sm:w-auto gap-1">
+            <button id="tab-btn-overview" onclick="switchTab('overview')" class="flex-1 sm:flex-initial px-6 py-2.5 text-sm font-semibold rounded-xl transition bg-emerald-600 text-white shadow-sm">
+                Overview Orders
+            </button>
+            <button id="tab-btn-place" onclick="switchTab('place')" class="flex-1 sm:flex-initial px-6 py-2.5 text-sm font-semibold rounded-xl transition text-slate-600 hover:bg-slate-100">
+                Place Order
+            </button>
+        </div>
+
+        <!-- TAB 1: OVERVIEW ORDERS -->
+        <section id="tab-overview" class="space-y-6">
+
+            <!-- Where to Send Ordering Details Card -->
+            <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">Where to Send Ordering Details</h2>
+                    </div>
+                    <button onclick="openContactModal()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition self-start sm:self-auto">
+                        Edit Contact
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Order Email -->
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Order Email</p>
+                            <p id="display-contact-email" class="text-sm font-bold text-slate-800 truncate">Loading...</p>
+                        </div>
+                        <button onclick="copyToClipboard('display-contact-email', 'Order email copied!')" class="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition shrink-0" title="Copy Email">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Contact Number -->
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Contact Number</p>
+                            <p id="display-contact-phone" class="text-sm font-bold text-slate-800 truncate">Loading...</p>
+                        </div>
+                        <button onclick="copyToClipboard('display-contact-phone', 'Phone number copied!')" class="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition shrink-0" title="Copy Phone">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ordering Note (below contact details) -->
+                <div class="mt-3 p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                    <p class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">Note</p>
+                    <p id="display-contact-note" class="text-sm text-slate-700 mt-0.5">Loading...</p>
+                </div>
+            </div>
+
+            <!-- KPI Summary Cards (Current Selected Month) -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
+                    <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Total Cases</p>
+                    <p id="kpi-total-cases" class="text-2xl font-extrabold text-emerald-800 mt-1">0</p>
+                    <p id="kpi-total-liters" class="text-xs font-medium text-emerald-600 mt-0.5">0 L</p>
+                </div>
+                <div class="bg-blue-50/60 p-4 rounded-2xl border border-blue-200 shadow-sm">
+                    <p class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Full Fat (Cases)</p>
+                    <p id="kpi-full-fat" class="text-2xl font-extrabold text-blue-700 mt-1">0</p>
+                    <p id="kpi-full-fat-liters" class="text-xs font-medium text-blue-500 mt-0.5">0 L</p>
+                </div>
+                <div class="bg-rose-50/60 p-4 rounded-2xl border border-rose-200 shadow-sm">
+                    <p class="text-xs font-semibold text-rose-500 uppercase tracking-wider">Low Fat (Cases)</p>
+                    <p id="kpi-low-fat" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
+                    <p id="kpi-low-fat-liters" class="text-xs font-medium text-rose-400 mt-0.5">0 L</p>
+                </div>
+                <div class="bg-pink-50/60 p-4 rounded-2xl border border-pink-200 shadow-sm">
+                    <p class="text-xs font-semibold text-pink-500 uppercase tracking-wider">Skim (Cases)</p>
+                    <p id="kpi-skim" class="text-2xl font-extrabold text-pink-600 mt-1">0</p>
+                    <p id="kpi-skim-liters" class="text-xs font-medium text-pink-400 mt-0.5">0 L</p>
+                </div>
+            </div>
+
+            <!-- Orders Transactions Table Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Order Transactions</h3>
+                        <p class="text-xs text-slate-500">Showing orders for the selected month</p>
+                    </div>
+                    <!-- Month Picker Dropdown -->
+                    <div class="flex items-center gap-2">
+                        <label for="month-filter" class="text-xs font-semibold text-slate-600">Month:</label>
+                        <select id="month-filter" onchange="onMonthFilterChange()" class="text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 outline-none focus:ring-2 focus:ring-emerald-500">
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[740px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="px-5 py-3.5">Order Date</th>
+                                <th class="px-5 py-3.5">Delivery Date</th>
+                                <th class="px-4 py-3.5">Ordered By</th>
+                                <th class="px-4 py-3.5 text-center">Full Fat<br><span class="text-[10px] font-medium normal-case text-blue-500">(Cases)</span></th>
+                                <th class="px-4 py-3.5 text-center">Low Fat<br><span class="text-[10px] font-medium normal-case text-rose-500">(Cases)</span></th>
+                                <th class="px-4 py-3.5 text-center">Skim<br><span class="text-[10px] font-medium normal-case text-pink-500">(Cases)</span></th>
+                                <th class="px-4 py-3.5 text-center">Total Cases<br><span class="text-[10px] font-medium normal-case text-slate-400">(Packets / Liters)</span></th>
+                                <th class="px-5 py-3.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="orders-empty-state" class="hidden py-12 px-4 text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </div>
+                    <p class="text-sm font-bold text-slate-700">No orders found for this month</p>
+                    <p class="text-xs text-slate-500 mt-1">Switch to the "Place Order" tab to create a new milk order.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: PLACE ORDER -->
+        <section id="tab-place" class="hidden max-w-2xl mx-auto">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-emerald-50 px-6 py-4 border-b border-emerald-100">
+                    <h2 class="text-base sm:text-lg font-extrabold text-emerald-900">Place New Milk Order</h2>
+                    <p class="text-xs text-emerald-700 mt-0.5">All milk packets are 1 Liter each • 12 Packets (12L) per Case</p>
+                </div>
+
+                <form id="place-order-form" onsubmit="handleSaveOrder(event)" class="p-6 space-y-6">
+                    <!-- Dates & Ordered By Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="order-date" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Order Date (Today)</label>
+                            <input type="date" id="order-date" readonly required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-sm font-semibold text-slate-600 cursor-not-allowed outline-none">
+                        </div>
+                        <div>
+                            <label for="delivery-date" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Delivery Date</label>
+                            <input type="date" id="delivery-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="ordered-by" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ordered By</label>
+                            <input type="text" id="ordered-by" required placeholder="Enter staff name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- Milk Quantities -->
+                    <div class="space-y-3">
+                        <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Order Quantity (Cases)</p>
+
+                        <!-- Full Fat Milk (Pastel Blue) -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-blue-200 bg-blue-50/70">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-blue-300 text-blue-900 flex items-center justify-center font-extrabold text-xs shadow-sm shrink-0">FF</div>
+                                <div>
+                                    <p class="font-bold text-slate-900">Full Fat Milk</p>
+                                    <p class="text-xs text-slate-500">1L Packet • 12 Packets / Case</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 self-end sm:self-auto">
+                                <div class="text-right mr-1">
+                                    <span id="calc-ff-pkts" class="text-xs font-semibold text-blue-600 block">0 pkts / 0 L</span>
+                                </div>
+                                <div class="flex items-center border border-blue-200 bg-white rounded-xl overflow-hidden shadow-sm">
+                                    <button type="button" onclick="adjustQty('qty-full-fat', -1)" class="w-10 h-10 flex items-center justify-center text-blue-700 hover:bg-blue-50 font-bold text-lg transition">−</button>
+                                    <input type="number" id="qty-full-fat" min="0" value="0" oninput="updateOrderTotals()" class="w-14 h-10 text-center font-bold text-slate-900 outline-none border-x border-blue-100">
+                                    <button type="button" onclick="adjustQty('qty-full-fat', 1)" class="w-10 h-10 flex items-center justify-center text-blue-700 hover:bg-blue-50 font-bold text-lg transition">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Low Fat Milk (Pastel Red) -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-rose-200 bg-rose-50/70">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-rose-300 text-rose-900 flex items-center justify-center font-extrabold text-xs shadow-sm shrink-0">LF</div>
+                                <div>
+                                    <p class="font-bold text-slate-900">Low Fat Milk</p>
+                                    <p class="text-xs text-slate-500">1L Packet • 12 Packets / Case</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 self-end sm:self-auto">
+                                <div class="text-right mr-1">
+                                    <span id="calc-lf-pkts" class="text-xs font-semibold text-rose-600 block">0 pkts / 0 L</span>
+                                </div>
+                                <div class="flex items-center border border-rose-200 bg-white rounded-xl overflow-hidden shadow-sm">
+                                    <button type="button" onclick="adjustQty('qty-low-fat', -1)" class="w-10 h-10 flex items-center justify-center text-rose-700 hover:bg-rose-50 font-bold text-lg transition">−</button>
+                                    <input type="number" id="qty-low-fat" min="0" value="0" oninput="updateOrderTotals()" class="w-14 h-10 text-center font-bold text-slate-900 outline-none border-x border-rose-100">
+                                    <button type="button" onclick="adjustQty('qty-low-fat', 1)" class="w-10 h-10 flex items-center justify-center text-rose-700 hover:bg-rose-50 font-bold text-lg transition">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Skim Milk (Pastel Pink) -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-pink-200 bg-pink-50/70">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-pink-300 text-pink-900 flex items-center justify-center font-extrabold text-xs shadow-sm shrink-0">SK</div>
+                                <div>
+                                    <p class="font-bold text-slate-900">Skim Milk</p>
+                                    <p class="text-xs text-slate-500">1L Packet • 12 Packets / Case</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 self-end sm:self-auto">
+                                <div class="text-right mr-1">
+                                    <span id="calc-sk-pkts" class="text-xs font-semibold text-pink-600 block">0 pkts / 0 L</span>
+                                </div>
+                                <div class="flex items-center border border-pink-200 bg-white rounded-xl overflow-hidden shadow-sm">
+                                    <button type="button" onclick="adjustQty('qty-skim', -1)" class="w-10 h-10 flex items-center justify-center text-pink-700 hover:bg-pink-50 font-bold text-lg transition">−</button>
+                                    <input type="number" id="qty-skim" min="0" value="0" oninput="updateOrderTotals()" class="w-14 h-10 text-center font-bold text-slate-900 outline-none border-x border-pink-100">
+                                    <button type="button" onclick="adjustQty('qty-skim', 1)" class="w-10 h-10 flex items-center justify-center text-pink-700 hover:bg-pink-50 font-bold text-lg transition">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Summary Bar -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Cases</p>
+                            <p id="summary-total-cases" class="text-2xl font-extrabold">0</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Packets</p>
+                            <p id="summary-total-pkts" class="text-xl font-bold text-emerald-300">0 pkts</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Total Liters</p>
+                            <p id="summary-total-liters" class="text-xl font-bold text-emerald-300">0 L</p>
+                        </div>
+                    </div>
+
+                    <!-- Submit Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                        <button type="submit" id="save-order-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow-sm transition">
+                            Save Order
+                        </button>
+                        <button type="button" onclick="resetOrderForm()" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition">
+                            Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- Edit Contact Modal -->
+    <div id="contact-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div class="px-5 py-4 bg-emerald-700 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Edit Supplier Contact Details</h3>
+                <button onclick="closeContactModal()" class="text-emerald-100 hover:text-white font-bold text-xl leading-none">&times;</button>
+            </div>
+            <form onsubmit="saveContactDetails(event)" class="p-5 space-y-4">
+                <div>
+                    <label for="input-contact-email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Order Email</label>
+                    <input type="email" id="input-contact-email" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label for="input-contact-phone" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Contact Number</label>
+                    <input type="text" id="input-contact-phone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label for="input-contact-note" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Note</label>
+                    <textarea id="input-contact-note" rows="2" placeholder="Optional ordering note or delivery instruction" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeContactModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm">Save Details</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl p-5 space-y-4">
+            <h3 class="font-bold text-base text-slate-900">Delete Order?</h3>
+            <p class="text-sm text-slate-600">Are you sure you want to remove this milk order? This action cannot be undone.</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
+                <button onclick="confirmDeleteOrder()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg">
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, addDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Your Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAma1NFdgjDFDv93UTXDCn7wd5iYdUG6zc",
+            authDomain: "almarai-milk-ordering.firebaseapp.com",
+            projectId: "almarai-milk-ordering",
+            storageBucket: "almarai-milk-ordering.firebasestorage.app",
+            messagingSenderId: "904476055132",
+            appId: "1:904476055132:web:dfb4f66076338bd9d57899",
+            measurementId: "G-G62Z3L3RD5"
+        };
+
+        // App State
+        const PACKETS_PER_CASE = 12;
+        const appId = 'almarai-milk-ordering';
+        const CONTACT_CACHE_KEY = 'almarai_contact_cache_v2';
+        const DEFAULT_CONTACT = {
+            email: 'orders@almarai.com',
+            phone: '+971 50 000 0000',
+            note: 'Please submit orders before 5:00 PM for next-day delivery.'
+        };
+
+        function loadCachedContact() {
+            try {
+                const raw = localStorage.getItem(CONTACT_CACHE_KEY);
+                if (raw) return { ...DEFAULT_CONTACT, ...JSON.parse(raw) };
+            } catch (e) {}
+            return { ...DEFAULT_CONTACT };
+        }
+
+        function cacheContact(info) {
+            try {
+                localStorage.setItem(CONTACT_CACHE_KEY, JSON.stringify(info));
+            } catch (e) {}
+        }
+
+        let orders = [];
+        let contactInfo = loadCachedContact();
+        let selectedMonth = getCurrentMonthKey();
+        let pendingDeleteId = null;
+        let db = null;
+        let auth = null;
+        let cloudReady = false;
+
+        // Utility: Local YYYY-MM-DD date string (timezone-safe)
+        function getLocalDateString(dateObj = new Date()) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // Utility: Get YYYY-MM key for current month
+        function getCurrentMonthKey() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            return `${y}-${m}`;
+        }
+
+        // Utility: Format YYYY-MM into readable Month Year
+        function formatMonthLabel(monthKey) {
+            const [y, m] = monthKey.split('-');
+            const date = new Date(Number(y), Number(m) - 1, 1);
+            return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        }
+
+        // Utility: Format YYYY-MM-DD into readable date with day name
+        function formatDateWithDay(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            return date.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        // Utility: Get full weekday name
+        function getDayName(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            return date.toLocaleDateString('en-US', { weekday: 'long' });
+        }
+
+        // Toast Helper
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        // Copy to clipboard
+        window.copyToClipboard = function(elementId, successMsg) {
+            const text = document.getElementById(elementId)?.textContent || '';
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg || 'Copied!');
+            } catch (e) {
+                showToast('Could not copy text');
+            }
+            document.body.removeChild(temp);
+        };
+
+        // Tab Switching
+        window.switchTab = function(tab) {
+            const overviewEl = document.getElementById('tab-overview');
+            const placeEl = document.getElementById('tab-place');
+            const btnOverview = document.getElementById('tab-btn-overview');
+            const btnPlace = document.getElementById('tab-btn-place');
+
+            if (tab === 'overview') {
+                overviewEl.classList.remove('hidden');
+                placeEl.classList.add('hidden');
+                btnOverview.className = 'flex-1 sm:flex-initial px-6 py-2.5 text-sm font-semibold rounded-xl transition bg-emerald-600 text-white shadow-sm';
+                btnPlace.className = 'flex-1 sm:flex-initial px-6 py-2.5 text-sm font-semibold rounded-xl transition text-slate-600 hover:bg-slate-100';
+            } else {
+                document.getElementById('order-date').value = getLocalDateString(new Date());
+                overviewEl.classList.add('hidden');
+                placeEl.classList.remove('hidden');
+                btnPlace.className = 'flex-1 sm:flex-initial px-6 py-2.5 text-sm font-semibold rounded-xl transition bg-emerald-600 text-white shadow-sm';
+                btnOverview.className = 'flex-1 sm:flex-initial px-6 py-2.5 text-sm font-semibold rounded-xl transition text-slate-600 hover:bg-slate-100';
+            }
+        };
+
+        // Adjust quantity +/-
+        window.adjustQty = function(inputId, delta) {
+            const input = document.getElementById(inputId);
+            const current = Math.max(0, parseInt(input.value, 10) || 0);
+            input.value = Math.max(0, current + delta);
+            window.updateOrderTotals();
+        };
+
+        // Live calculate packets & liters in Place Order tab
+        window.updateOrderTotals = function() {
+            const ff = Math.max(0, parseInt(document.getElementById('qty-full-fat').value, 10) || 0);
+            const lf = Math.max(0, parseInt(document.getElementById('qty-low-fat').value, 10) || 0);
+            const sk = Math.max(0, parseInt(document.getElementById('qty-skim').value, 10) || 0);
+
+            document.getElementById('calc-ff-pkts').textContent = `${ff * PACKETS_PER_CASE} pkts / ${ff * PACKETS_PER_CASE} L`;
+            document.getElementById('calc-lf-pkts').textContent = `${lf * PACKETS_PER_CASE} pkts / ${lf * PACKETS_PER_CASE} L`;
+            document.getElementById('calc-sk-pkts').textContent = `${sk * PACKETS_PER_CASE} pkts / ${sk * PACKETS_PER_CASE} L`;
+
+            const totalCases = ff + lf + sk;
+            const totalPkts = totalCases * PACKETS_PER_CASE;
+
+            document.getElementById('summary-total-cases').textContent = totalCases;
+            document.getElementById('summary-total-pkts').textContent = `${totalPkts} pkts`;
+            document.getElementById('summary-total-liters').textContent = `${totalPkts} L`;
+        };
+
+        // Reset Place Order form
+        window.resetOrderForm = function() {
+            const now = new Date();
+            document.getElementById('order-date').value = getLocalDateString(now);
+            const tomorrow = new Date(now.getTime() + 86400000);
+            document.getElementById('delivery-date').value = getLocalDateString(tomorrow);
+            document.getElementById('ordered-by').value = '';
+            document.getElementById('qty-full-fat').value = 0;
+            document.getElementById('qty-low-fat').value = 0;
+            document.getElementById('qty-skim').value = 0;
+            window.updateOrderTotals();
+        };
+
+        // Render Contact Info Header
+        function renderContactInfo() {
+            document.getElementById('display-contact-email').textContent = contactInfo.email || 'Not set';
+            document.getElementById('display-contact-phone').textContent = contactInfo.phone || 'Not set';
+            document.getElementById('display-contact-note').textContent = contactInfo.note || 'None';
+        }
+
+        // Contact Modal handlers
+        window.openContactModal = function() {
+            document.getElementById('input-contact-email').value = contactInfo.email || '';
+            document.getElementById('input-contact-phone').value = contactInfo.phone || '';
+            document.getElementById('input-contact-note').value = contactInfo.note || '';
+            document.getElementById('contact-modal').classList.remove('hidden');
+        };
+
+        window.closeContactModal = function() {
+            document.getElementById('contact-modal').classList.add('hidden');
+        };
+
+        window.saveContactDetails = async function(e) {
+            e.preventDefault();
+            const newContact = {
+                email: document.getElementById('input-contact-email').value.trim(),
+                phone: document.getElementById('input-contact-phone').value.trim(),
+                note: document.getElementById('input-contact-note').value.trim()
+            };
+            contactInfo = newContact;
+            cacheContact(newContact);
+            renderContactInfo();
+            window.closeContactModal();
+
+            if (cloudReady && db) {
+                try {
+                    const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'contact');
+                    await setDoc(settingsRef, newContact);
+                    showToast('Contact details saved & synced!');
+                } catch (err) {
+                    console.error('Error saving contact:', err);
+                    showToast('Saved locally (cloud sync error)');
+                }
+            } else {
+                showToast('Contact details updated!');
+            }
+        };
+
+        // Populate Month Picker dropdown
+        function populateMonthFilter() {
+            const select = document.getElementById('month-filter');
+            const currentMonth = getCurrentMonthKey();
+            const monthsSet = new Set([currentMonth]);
+
+            orders.forEach(order => {
+                if (order.orderDate && order.orderDate.length >= 7) {
+                    monthsSet.add(order.orderDate.slice(0, 7));
+                }
+            });
+
+            const sortedMonths = Array.from(monthsSet).sort().reverse();
+            if (!monthsSet.has(selectedMonth)) {
+                selectedMonth = currentMonth;
+            }
+
+            select.innerHTML = sortedMonths.map(m => {
+                const label = formatMonthLabel(m) + (m === currentMonth ? ' (Current)' : '');
+                return `<option value="${m}" ${m === selectedMonth ? 'selected' : ''}>${label}</option>`;
+            }).join('');
+        }
+
+        window.onMonthFilterChange = function() {
+            selectedMonth = document.getElementById('month-filter').value;
+            renderOrders();
+        };
+
+        // Render Orders Table & KPIs
+        function renderOrders() {
+            populateMonthFilter();
+
+            const filtered = orders.filter(o => (o.orderDate || '').startsWith(selectedMonth));
+            const sorted = [...filtered].sort((a, b) => (b.orderDate || '').localeCompare(a.orderDate || ''));
+
+            let totalFF = 0, totalLF = 0, totalSK = 0;
+            sorted.forEach(o => {
+                totalFF += Number(o.fullFat) || 0;
+                totalLF += Number(o.lowFat) || 0;
+                totalSK += Number(o.skim) || 0;
+            });
+            const totalAll = totalFF + totalLF + totalSK;
+
+            document.getElementById('kpi-total-cases').textContent = totalAll;
+            document.getElementById('kpi-total-liters').textContent = `${totalAll * PACKETS_PER_CASE} L`;
+            document.getElementById('kpi-full-fat').textContent = totalFF;
+            document.getElementById('kpi-full-fat-liters').textContent = `${totalFF * PACKETS_PER_CASE} L`;
+            document.getElementById('kpi-low-fat').textContent = totalLF;
+            document.getElementById('kpi-low-fat-liters').textContent = `${totalLF * PACKETS_PER_CASE} L`;
+            document.getElementById('kpi-skim').textContent = totalSK;
+            document.getElementById('kpi-skim-liters').textContent = `${totalSK * PACKETS_PER_CASE} L`;
+
+            const tbody = document.getElementById('orders-tbody');
+            const emptyState = document.getElementById('orders-empty-state');
+            tbody.innerHTML = '';
+
+            if (sorted.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            sorted.forEach(order => {
+                const ff = Number(order.fullFat) || 0;
+                const lf = Number(order.lowFat) || 0;
+                const sk = Number(order.skim) || 0;
+                const totCases = ff + lf + sk;
+                const totPkts = totCases * PACKETS_PER_CASE;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition';
+                tr.innerHTML = `
+                    <td class="px-5 py-4 font-semibold text-slate-800 whitespace-nowrap">${formatDateWithDay(order.orderDate)}</td>
+                    <td class="px-5 py-4 font-semibold text-emerald-700 whitespace-nowrap">${formatDateWithDay(order.deliveryDate)}</td>
+                    <td class="px-4 py-4 font-medium text-slate-700 whitespace-nowrap">${order.orderedBy || '-'}</td>
+                    <td class="px-4 py-4 text-center font-bold text-blue-600">${ff}</td>
+                    <td class="px-4 py-4 text-center font-bold text-rose-500">${lf}</td>
+                    <td class="px-4 py-4 text-center font-bold text-pink-500">${sk}</td>
+                    <td class="px-4 py-4 text-center">
+                        <span class="font-extrabold text-slate-900">${totCases}</span>
+                        <span class="block text-[11px] font-medium text-slate-500">${totPkts} pkts / ${totPkts} L</span>
+                    </td>
+                    <td class="px-5 py-4 text-right whitespace-nowrap space-x-1.5">
+                        <button onclick="downloadOrderPDF('${order.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition">
+                            PDF
+                        </button>
+                        <button onclick="openDeleteModal('${order.id}')" class="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition">
+                            Del
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Save New Order
+        window.handleSaveOrder = async function(e) {
+            e.preventDefault();
+            const orderDate = getLocalDateString(new Date());
+            const deliveryDate = document.getElementById('delivery-date').value;
+            const orderedBy = document.getElementById('ordered-by').value.trim();
+            const fullFat = Math.max(0, parseInt(document.getElementById('qty-full-fat').value, 10) || 0);
+            const lowFat = Math.max(0, parseInt(document.getElementById('qty-low-fat').value, 10) || 0);
+            const skim = Math.max(0, parseInt(document.getElementById('qty-skim').value, 10) || 0);
+
+            if (fullFat + lowFat + skim === 0) {
+                showToast('Please enter at least 1 case of milk.');
+                return;
+            }
+
+            const newOrder = {
+                orderDate,
+                deliveryDate,
+                orderedBy,
+                fullFat,
+                lowFat,
+                skim,
+                createdAt: Date.now()
+            };
+
+            const btn = document.getElementById('save-order-btn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            if (cloudReady && db) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+                    await addDoc(colRef, newOrder);
+                    showToast('Order saved & synced to cloud!');
+                } catch (err) {
+                    console.error('Error adding order:', err);
+                    newOrder.id = 'local-' + Date.now();
+                    orders.push(newOrder);
+                    renderOrders();
+                    showToast('Saved locally (cloud sync error)');
+                }
+            } else {
+                newOrder.id = 'local-' + Date.now();
+                orders.push(newOrder);
+                renderOrders();
+                showToast('Order saved!');
+            }
+
+            selectedMonth = orderDate.slice(0, 7);
+            window.resetOrderForm();
+            btn.disabled = false;
+            btn.textContent = 'Save Order';
+            window.switchTab('overview');
+        };
+
+        // Delete Order Modal handlers
+        window.openDeleteModal = function(id) {
+            pendingDeleteId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        };
+
+        window.closeDeleteModal = function() {
+            pendingDeleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        };
+
+        window.confirmDeleteOrder = async function() {
+            if (!pendingDeleteId) return;
+            const idToDelete = pendingDeleteId;
+            window.closeDeleteModal();
+
+            if (cloudReady && db && !idToDelete.startsWith('local-')) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', idToDelete));
+                    showToast('Order deleted from cloud.');
+                } catch (err) {
+                    console.error('Error deleting order:', err);
+                    showToast('Failed to delete order.');
+                }
+            } else {
+                orders = orders.filter(o => o.id !== idToDelete);
+                renderOrders();
+                showToast('Order deleted.');
+            }
+        };
+
+        // Generate & Download PDF Report
+        window.downloadOrderPDF = function(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+
+            const dayName = getDayName(order.deliveryDate);
+            const ff = Number(order.fullFat) || 0;
+            const lf = Number(order.lowFat) || 0;
+            const sk = Number(order.skim) || 0;
+            const totalCases = ff + lf + sk;
+            const totalLiters = totalCases * PACKETS_PER_CASE;
+
+            // Emerald Green Header Banner
+            pdf.setFillColor(4, 120, 87);
+            pdf.rect(0, 0, 210, 34, 'F');
+            pdf.setTextColor(255, 255, 255);
+            pdf.setFontSize(17);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text("KING'S COLLEGE CAFE MILK ORDERING", 14, 16);
+            pdf.setFontSize(12);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(`For Delivery Date: ${dayName}, ${order.deliveryDate}`, 14, 25);
+
+            // Order Details & Supplier Info
+            pdf.setTextColor(30, 41, 59);
+            pdf.setFontSize(10);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text('Order Details', 14, 46);
+            pdf.text('Supplier Contact', 120, 46);
+
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(`Order Date: ${formatDateWithDay(order.orderDate)}`, 14, 53);
+            pdf.text(`For Delivery Date: ${formatDateWithDay(order.deliveryDate)}`, 14, 59);
+            pdf.text(`Ordered By: ${order.orderedBy || '-'}`, 14, 65);
+            pdf.text(`Pack Size: 1 Liter (12 Packets / Case)`, 14, 71);
+
+            pdf.text(`Email: ${contactInfo.email || '-'}`, 120, 53);
+            pdf.text(`Phone: ${contactInfo.phone || '-'}`, 120, 59);
+            if (contactInfo.note) {
+                pdf.text(`Note: ${contactInfo.note}`, 120, 65, { maxWidth: 76 });
+            }
+
+            // Table
+            pdf.autoTable({
+                startY: 82,
+                head: [['Milk Type', 'Cases', 'Packets (1L)', 'Total Liters']],
+                body: [
+                    ['Full Fat Milk', ff, `${ff * PACKETS_PER_CASE} pkts`, `${ff * PACKETS_PER_CASE} L`],
+                    ['Low Fat Milk', lf, `${lf * PACKETS_PER_CASE} pkts`, `${lf * PACKETS_PER_CASE} L`],
+                    ['Skim Milk', sk, `${sk * PACKETS_PER_CASE} pkts`, `${sk * PACKETS_PER_CASE} L`],
+                ],
+                foot: [['TOTAL', totalCases, `${totalLiters} pkts`, `${totalLiters} L`]],
+                headStyles: { fillColor: [4, 120, 87], textColor: 255, fontStyle: 'bold' },
+                footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+                theme: 'grid',
+                styles: { fontSize: 11, cellPadding: 4 }
+            });
+
+            const fileName = `Kings_College_Cafe_Milk_Ordering_For_Delivery_${dayName}_${order.deliveryDate}.pdf`;
+            pdf.save(fileName);
+            showToast('PDF downloaded!');
+        };
+
+        // Initialize Firebase Cloud Sync
+        async function initCloud() {
+            const syncDot = document.getElementById('sync-dot');
+            const syncStatus = document.getElementById('sync-status');
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                await signInAnonymously(auth);
+
+                if (!auth.currentUser) {
+                    throw new Error('Authentication failed');
+                }
+
+                cloudReady = true;
+                syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                syncStatus.textContent = 'Cloud Synced';
+
+                // Listen to Contact Info
+                const contactRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'contact');
+                onSnapshot(contactRef, (snap) => {
+                    if (snap.exists()) {
+                        contactInfo = { ...DEFAULT_CONTACT, ...snap.data() };
+                        cacheContact(contactInfo);
+                        renderContactInfo();
+                    }
+                }, (err) => console.error('Contact snapshot error:', err));
+
+                // Listen to Orders
+                const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+                onSnapshot(ordersCol, (snap) => {
+                    orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderOrders();
+                }, (err) => console.error('Orders snapshot error:', err));
+
+            } catch (err) {
+                console.warn('Running in offline/local mode:', err);
+                cloudReady = false;
+                syncDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                syncStatus.textContent = 'Local Mode';
+                showToast(`Cloud sync failed: ${err.code || err.message}`);
+                renderContactInfo();
+                renderOrders();
+            }
+        }
+
+        // Register Service Worker for PWA installability
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        // Boot up on load
+        window.addEventListener('DOMContentLoaded', () => {
+            window.resetOrderForm();
+            renderContactInfo();
+            renderOrders();
+            initCloud();
+        });
+    </script>
+</body>
+</html>
